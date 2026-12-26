@@ -167,22 +167,29 @@ export class Store {
     }
   }
 
-  /** Writes the answer of a turn, or nothing at all when the turn is no longer the current one. */
+  /**
+   * Writes the answer of a turn, or nothing at all when the turn is no longer the current one.
+   * `again`: the ticket in it is one the visitor has already. It is only shown, and only if nobody closed it in the meantime.
+   * `closes`: a ticket that ends with this answer. In one step, so it never closes without a word, and nothing is said about one that
+   * the button has just booked.
+   */
   async finishTurn(
     visitorId: string,
     turn: { epoch: number; messageId: number },
-    out: { role: "bot" | "notice"; body: string; extra: Extra; request?: { kind: "question" | "person"; text: string }; toHuman?: boolean },
+    out: { role: "bot" | "notice"; body: string; extra: Extra; request?: { kind: "question" | "person"; text: string }; toHuman?: boolean; again?: boolean; closes?: string },
     now: number,
     nowStamp: string,
     also: D1PreparedStatement[] = [],
   ): Promise<Look> {
     const current = "EXISTS (SELECT 1 FROM visitor WHERE id = ? AND epoch = ? AND mode = 'bot')";
+    const mustBeOpen = out.again ? out.extra.proposal!.id : (out.closes ?? null);
     const statements = [
       this.db
-        .prepare(`INSERT INTO message (visitor_id, role, body, extra, client_key, created_at) SELECT ?, ?, ?, ?, ?, ? WHERE ${current}`)
-        .bind(visitorId, out.role, out.body, JSON.stringify(out.extra), `r:${turn.messageId}`, now, visitorId, turn.epoch),
+        .prepare(`INSERT INTO message (visitor_id, role, body, extra, client_key, created_at) SELECT ?, ?, ?, ?, ?, ? WHERE ${current}
+                  AND (? IS NULL OR EXISTS (SELECT 1 FROM proposal WHERE id = ? AND status = 'open'))`)
+        .bind(visitorId, out.role, out.body, JSON.stringify(out.extra), `r:${turn.messageId}`, now, visitorId, turn.epoch, mustBeOpen, mustBeOpen),
     ];
-    if (out.extra.proposal) {
+    if (out.extra.proposal && !out.again) {
       const { id, offer } = out.extra.proposal;
       statements.push(
         this.db.prepare(`UPDATE proposal SET status = 'dropped' WHERE visitor_id = ? AND status = 'open' AND ${current}`).bind(visitorId, visitorId, turn.epoch),
@@ -191,6 +198,7 @@ export class Store {
           .bind(id, visitorId, offer.kind, JSON.stringify(offer), now, visitorId, turn.epoch),
       );
     }
+    if (out.closes) statements.push(this.db.prepare(`UPDATE proposal SET status = 'dropped' WHERE id = ? AND visitor_id = ? AND status = 'open' AND ${current}`).bind(out.closes, visitorId, visitorId, turn.epoch));
     if (out.request) {
       statements.push(
         this.db

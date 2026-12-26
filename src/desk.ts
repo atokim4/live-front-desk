@@ -6,7 +6,7 @@ import { buildPrompt, toHistory } from "./agent/prompt.ts";
 import { cancelOffer, planBooking, type ToolContext } from "./agent/tools.ts";
 import { dayOf, LIMITS, type Limits } from "./limits.ts";
 import { localNow, spoken, toStamp } from "./shop/time.ts";
-import type { Extra, Look, Offer, Store, Visitor } from "./store.ts";
+import type { Extra, Look, Offer, Proposal, Store, Visitor } from "./store.ts";
 
 export interface DeskDeps {
   store: Store;
@@ -42,6 +42,7 @@ export const TEXTS = {
   unsure: "I couldn't get a reliable answer to that. I've passed your message to the shop. You can also book with the form below, no AI needed.",
   dropped: "All right, nothing was changed.",
   noTime: "That time has just been taken, so nothing was changed. Please pick another one.",
+  again: "Your ticket is still open and nothing was changed yet. If your yes was meant for it, say yes once more or press the button.",
   stale: "That card is out of date, so nothing was changed. Please ask again.",
 } as const;
 
@@ -65,26 +66,39 @@ export class Desk {
     return this.d.store.look(v.id, this.d.now(), this.stamp(v));
   }
 
-  /** One message from a visitor, answered at most once. The caller has counted it against the limits already. */
-  async message(v: Visitor, text: string, key: string): Promise<Look> {
+  /**
+   * One message from a visitor, answered at most once. The caller has counted it against the limits already.
+   * `seen` is the last message on the visitor's screen when they wrote it.
+   */
+  async message(v: Visitor, text: string, key: string, seen: number): Promise<Look> {
     const { store, log } = this.d;
     const turn = await store.startTurn(v.id, text, key, this.d.now(), this.stamp(v));
     if (!turn || turn.mode === "human") return this.look(v); // sent twice, or a person has this chat
     const { messages, open, own } = turn;
     const spent: Spent = { back: 0, day: "", scopes: [], calls: [] };
 
-    const say = (body: string, extra: Extra = {}, more: { request?: { kind: "question" | "person"; text: string }; toHuman?: boolean } = {}) =>
+    const say = (body: string, extra: Extra = {}, more: { request?: { kind: "question" | "person"; text: string }; toHuman?: boolean; again?: boolean; closes?: string } = {}) =>
       store.finishTurn(v.id, turn, { role: extra.reason ? "notice" : "bot", body, extra, ...more }, this.d.now(), this.stamp(v), spent.back !== 0 ? spent.scopes.map((s) => this.d.limits.givingBack(spent.day, s, spent.back)) : []);
 
-    // A typed yes or no counts only while the card is the last thing the visitor was shown.
+    const answer = answerToCard(text);
+    // A typed yes or no counts only while the card is the last thing the visitor was shown, and they had it on the screen: a reply can
+    // get lost on the way, and a second window can lag behind.
     const before = messages.filter((m) => m.id < turn.messageId).at(-1);
     const card = before?.extra.proposal?.id;
-    if (card && open.includes(card)) {
-      const answer = answerToCard(text);
+    if (card && open.includes(card) && before.id <= seen) {
       if (answer === "yes") return (await this.confirm(v, card)).look;
       if (answer === "no") {
         await store.dropProposal(card, v.id);
         return say(TEXTS.dropped);
+      }
+    }
+    // Later than that a yes may be about something else said since. It books nothing: the one open ticket is shown again, and the next yes is for it.
+    if (answer === "yes" && open.length === 1) {
+      const { card: p, own: theirs } = await store.proposal(open[0]!, v.id, this.stamp(v));
+      if (p && p.status !== "done") {
+        const refused = await this.refusal(v, p, theirs);
+        if (refused) return say(refused.text, { form: refused.form }, { closes: p.id });
+        return say(`${TEXTS.again}\n\n${cardText(p.offer)}`, { proposal: { id: p.id, offer: p.offer } }, { again: true });
       }
     }
 
@@ -158,6 +172,19 @@ export class Desk {
     };
   }
 
+  /** Why a card can't be carried out any more. Hours or prices may have been edited, or the time may have passed, since it was shown. */
+  private async refusal(v: Visitor, p: Proposal, own: ToolContext["own"]): Promise<{ text: string; form: boolean } | null> {
+    const { offer } = p;
+    const no = (text: string, form = false) => ({ text, form });
+    if (this.d.now() - p.createdAt > CARD_TTL_MS) return no(TEXTS.stale);
+    if (offer.kind === "cancel") return offer.start < this.stamp(v) ? no("That booking is in the past, so nothing was changed.") : null;
+    const old = offer.old && own.find((b) => b.id === offer.old!.id);
+    if (offer.old && !old) return no(TEXTS.stale);
+    const plan = await planBooking(this.context(v, own, ""), offer.serviceId, offer.start, offer.name, old);
+    if ("error" in plan) return no(plan.times.length || /Nothing is free/.test(plan.error) ? TEXTS.noTime : `${plan.error} Nothing was changed.`, true);
+    return plan.offer.price === offer.price ? null : no(`The price has changed to ${plan.offer.price} in the meantime, so nothing was booked. Please ask again.`);
+  }
+
   /** The visitor's yes. Everything comes from the stored card; the request only names it. */
   async confirm(v: Visitor, proposalId: string): Promise<{ look: Look; unknown?: true }> {
     const { store } = this.d;
@@ -166,25 +193,9 @@ export class Desk {
     if (!p) return { look: await this.look(v), unknown: true };
     const { offer } = p;
     if (p.status === "open") {
-      let refusal: string | null = null;
-      let form = false;
-      if (now - p.createdAt > CARD_TTL_MS) refusal = TEXTS.stale;
-      else if (offer.kind === "cancel") {
-        if (offer.start < stamp) refusal = "That booking is in the past, so nothing was changed.";
-      } else {
-        // Hours or prices may have been edited, or the time may have passed, since the card was shown.
-        const old = offer.old && own.find((b) => b.id === offer.old!.id);
-        if (offer.old && !old) refusal = TEXTS.stale;
-        else {
-          const plan = await planBooking(this.context(v, own, ""), offer.serviceId, offer.start, offer.name, old);
-          if ("error" in plan) {
-            form = true;
-            refusal = plan.times.length || /Nothing is free/.test(plan.error) ? TEXTS.noTime : `${plan.error} Nothing was changed.`;
-          } else if (plan.offer.price !== offer.price) refusal = `The price has changed to ${plan.offer.price} in the meantime, so nothing was booked. Please ask again.`;
-        }
-      }
-      if (refusal && (await store.dropProposal(p.id, v.id))) {
-        return { look: await store.sayOnce(v.id, `x:${p.id}`, refusal, { form }, now, stamp) };
+      const refused = await this.refusal(v, p, own);
+      if (refused && (await store.dropProposal(p.id, v.id))) {
+        return { look: await store.sayOnce(v.id, `x:${p.id}`, refused.text, { form: refused.form }, now, stamp) };
       }
     }
     const result = await store.carryOut(p, stamp, now);

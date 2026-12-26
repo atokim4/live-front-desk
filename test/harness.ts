@@ -76,6 +76,8 @@ export async function createWorld(vars: Record<string, string> = {}, entry = "te
 export class Browser {
   cookie = "";
   now = NOW;
+  /** The last message this browser shows. */
+  seen = 0;
   status = 0;
   setCookie = "";
   /** Trips to the database the last request took. */
@@ -93,11 +95,13 @@ export class Browser {
     this.trips = Number(r.headers.get("x-db-trips"));
     const set = r.headers.get("set-cookie");
     if (set) { this.setCookie = set; this.cookie = set.slice(set.indexOf("=") + 1, set.indexOf(";")); }
-    return r.json();
+    const data: any = await r.json();
+    if (data.messages) this.seen = data.messages.at(-1)?.id ?? 0;
+    return data;
   }
   get(path: string, headers?: Record<string, string>) { return this.request("GET", path, undefined, headers); }
   post(path: string, body: unknown, headers?: Record<string, string>) { return this.request("POST", path, body, headers); }
-  chat(text: string, key: string = crypto.randomUUID()): Promise<State> { return this.post("/api/chat", { text, key }); }
+  chat(text: string, key: string = crypto.randomUUID()): Promise<State> { return this.post("/api/chat", { text, key, seen: this.seen }); }
   confirm(card: string): Promise<State> { return this.post("/api/confirm", { card }); }
   /** The form without AI: returns the id of the card it opened. */
   async card(service: string, start: string, name = "Sam Reed"): Promise<string> {

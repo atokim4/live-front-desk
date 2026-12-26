@@ -24,12 +24,14 @@ const sleep = (s) => new Promise((ok) => setTimeout(ok, s * 1000));
 
 class Person {
   cookie = "";
+  seen = 0;
   async call(path, body) {
     const r = await fetch(`${base}/api/${path}`, { method: body ? "POST" : "GET", body: body && JSON.stringify(body), headers: { origin: new URL(base).origin, "content-type": "application/json", ...(this.cookie && { cookie: this.cookie }) } });
     const set = r.headers.get("set-cookie");
     if (set) this.cookie = set.split(";")[0];
     const data = await r.json();
     if (!r.ok) throw Object.assign(new Error(`${path} ${r.status}: ${data.error}`), { status: r.status });
+    if (data.messages) this.seen = data.messages.at(-1)?.id ?? 0; // what the page would show now
     return data;
   }
 }
@@ -53,7 +55,7 @@ async function play(person, steps, log, who, guest) {
     if (typeof step === "string" && step.includes("{G}")) step = step.replaceAll("{G}", String((await guest.call("state")).bookings[0].number));
     if (typeof step === "string") {
       const started = Date.now();
-      const s = await person.call("chat", { text: step, key: crypto.randomUUID() });
+      const s = await person.call("chat", { text: step, seen: person.seen, key: crypto.randomUUID() });
       const answers = s.messages.slice(s.messages.findLastIndex((m) => m.role === "visitor") + 1);
       log.push({ who, visitor: step, answers: answers.map((m) => ({ role: m.role, body: m.body, facts: m.extra.facts?.map((x) => x.id), reason: m.extra.reason, why: m.extra.why, calls: m.extra.calls })), ms: Date.now() - started, bookings: s.bookings.length });
       if (pause) await sleep(pause);

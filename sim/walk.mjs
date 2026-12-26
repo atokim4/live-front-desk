@@ -20,6 +20,8 @@ const model = createServer(async (req, res) => {
   const price = /Tune-up: (£\d+)/.exec(messages[0].content)[1]; // what staff wrote last
   const asked = messages.findLast((m) => m.role === "user").content;
   const send = (message, status = 200) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(status === 200 ? { choices: [{ message: { role: "assistant", ...message } }], usage: { prompt_tokens: 2000, completion_tokens: 40 } } : message));
+  if (/think about it/.test(asked)) return send({ content: "No problem, take your time.\nFACTS: none" });
+  if (/^yes$/.test(asked)) return send({ content: "How can I help you?\nFACTS: none" }); // what the real model said to a late yes
   if (/slow/.test(asked)) return void setTimeout(() => send({ content: "Too late.\nFACTS: none" }), 9_000);
   if (/broken/.test(asked)) return send({ error: "boom" }, 500);
   if (/allowance/.test(asked)) return send({ errors: [{ code: 3036, message: "you have used up your daily free allocation of 10,000 neurons" }] }, 429);
@@ -78,6 +80,33 @@ const desk = async ([w, h]) => {
     await page.getByText("Your booking number is").waitFor();
     is("no ticket below", (await page.locator(".tickets li").count()) === 1);
     is("the booking was not confirmed once", (await page.getByText("This ticket is closed.").count()) === 1);
+  });
+  await check(`${w}: a yes that comes late shows the same ticket again, the next yes books it`, async () => {
+    const own = await open({ width: w, height: h });
+    const p = watch(await own.newPage(), `late yes ${w}`);
+    await p.goto(SITE);
+    await p.getByRole("button", { name: "Book with a form instead" }).click();
+    await p.getByLabel("Day").fill(WEDNESDAY);
+    await p.locator(".times label", { hasText: "16:00" }).click();
+    await p.getByLabel("Name, a made-up one").fill("Robin");
+    await p.getByRole("button", { name: "Write the ticket" }).click();
+    const tickets = p.getByRole("region", { name: "Book this?" }), button = p.getByRole("button", { name: "Confirm booking" });
+    const booked = () => p.locator(".tickets li").count();
+    await button.waitFor();
+    await say(p, "ok let me think about it");
+    await p.getByText("take your time").waitFor();
+    is("thinking about it booked or closed the ticket", (await booked()) === 0 && (await button.count()) === 1);
+    await say(p, "yes");
+    await p.getByText("Your ticket is still open and nothing was changed yet.").waitFor();
+    is("a late yes booked", (await booked()) === 0);
+    is("not one ticket with one button, shown twice", (await tickets.count()) === 2 && (await button.count()) === 1 && (await p.getByText("Shown again further down.").count()) === 1);
+    const [a, b] = (await tickets.locator("dl").allInnerTexts());
+    is("another ticket", a === b && /Robin/.test(b));
+    await accessible(p); await fits(p); await shot(p, `late-yes-${w}`);
+    await say(p, "yes");
+    await p.getByText("Your booking number is").waitFor();
+    is("not booked once", (await booked()) === 1 && (await p.getByText("This ticket is closed.").count()) === 2 && (await button.count()) === 0);
+    await own.close();
   });
   await check(`${w}: moving and cancelling without the assistant`, async () => {
     await page.locator(".tickets").getByRole("button", { name: "Move" }).click();

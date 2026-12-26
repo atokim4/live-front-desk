@@ -155,7 +155,7 @@ export function createApp<E extends Env>(platform: Platform<E>) {
     if (!within) {
       throw new Refuse(429, "That's the limit of messages for today. You can still book with the form.", { form: true });
     }
-    return view(c, v, await desk.message(v, text, key));
+    return view(c, v, await desk.message(v, text, key, typeof body.seen === "number" ? body.seen : 0));
   });
 
   app.post("/api/confirm", async (c) => {

@@ -25,6 +25,12 @@ const M = [
   ["same origin", "src/app.ts", "if (origin !== new URL(c.req.url).origin)", "if (!origin)", "isolation"],
   ["24 hours", "src/store.ts", "WHERE v.id = ? AND s.expires_at > ?", "WHERE v.id = ? AND ? > 0", "isolation"],
   ["a yes only to the last card", "src/desk.ts", "const card = before?.extra.proposal?.id;", "const card = messages.findLast((m) => m.extra.proposal)?.extra.proposal?.id;", "bookings"],
+  ["a late yes shows the ticket, books nothing", "src/desk.ts", "return say(`${TEXTS.again}", "return (await this.confirm(v, p.id)).look;\n        return say(`${TEXTS.again}", "bookings"],
+  ["a late yes with two tickets open", "src/desk.ts", "open.length === 1) {", "open.length >= 1) {", "bookings"],
+  ["a ticket that can't be booked is not shown again", "src/desk.ts", "if (refused) return say(", "if (false as boolean && refused) return say(", "bookings"],
+  ["no refusal after the button has booked", "src/store.ts", "(out.closes ?? null)", "null", "bookings"],
+  ["a yes only to a ticket on the screen", "src/desk.ts", " && before.id <= seen", "", "bookings"],
+  ["a ticket shown again stays the same one", "src/store.ts", "if (out.extra.proposal && !out.again)", "if (out.extra.proposal)", "bookings"],
   ["a plain yes only", "src/agent/intents.ts", "))*[\\\\s,.!]*$`", "))*[\\\\s,.!]*`", "ground"],
   ["a pass works once", "src/app.ts", "pass:${token.slice(-43)}`, 1, 1)", "pass:${token.slice(-43)}`, 1, 99)", "frame"],
   ["an address has its share", "src/desk.ts", "max: LIMITS.addressNeurons", "max: 1e9", "faults"],
@@ -32,8 +38,8 @@ const M = [
   ["one IPv6 network, one address", "src/session.ts", "groups.slice(0, 4)", "groups.slice(0, 8)", "faults"],
   ["a dearer call is charged in full", "src/desk.ts", "spent.back = hold - cost", "spent.back = Math.max(0, hold - cost)", "faults"],
   ["a name the visitor gave", "src/agent/tools.ts", "!words(name).every((w) => said.has(w))", "false", "bookings"],
-  ["the price on the card", "src/desk.ts", "plan.offer.price !== offer.price", "false", "bookings"],
-  ["old cards", "src/desk.ts", "now - p.createdAt > CARD_TTL_MS", "false", "bookings"],
+  ["the price on the card", "src/desk.ts", "plan.offer.price === offer.price ? null", "true ? null", "bookings"],
+  ["old cards", "src/desk.ts", "this.d.now() - p.createdAt > CARD_TTL_MS", "false", "bookings"],
   ["no false done", "src/agent/agent.ts", "r.problems.length === 0 && !r.claimsDone", "r.problems.length === 0", "bookings"],
   ["no card that isn't there", "src/agent/agent.ts", " || CLAIMS_CARD.test(text)", "", "bookings"],
   ["no promise without a card", "src/agent/agent.ts", "PROMISES.test(text) &&", "false &&", "bookings"],
@@ -63,7 +69,8 @@ const M = [
 ];
 const FILES = ["src", "test", "vitest.config.ts", "tsconfig.json", "package.json"];
 const root = mkdtempSync(join(tmpdir(), "desk-mutants-"));
-const run = (dir, files) => new Promise((ok) => execFile("npx", ["vitest", "run", "--maxWorkers=1", ...files.map((f) => `test/${f}.test.ts`)], { cwd: dir, timeout: 90_000 }, (err, out) => ok({ failed: !!err, out: String(out) })));
+// The first failing test is enough to call a change noticed.
+const run = (dir, files) => new Promise((ok) => execFile("npx", ["vitest", "run", "--maxWorkers=1", "--bail=1", ...files.map((f) => `test/${f}.test.ts`)], { cwd: dir, timeout: 90_000 }, (err, out) => ok({ failed: !!err, out: String(out) })));
 const copy = (name) => { const dir = join(root, name); for (const f of FILES) cpSync(f, join(dir, f), { recursive: true }); symlinkSync(join(process.cwd(), "node_modules"), join(dir, "node_modules")); return dir; };
 let bad = 0;
 try {

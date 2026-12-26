@@ -25,13 +25,16 @@ export function Chat({ state, error, act, waiting, setWaiting, form, setForm, op
   const box = useRef<HTMLInputElement>(null);
   const human = state.visitor?.mode === "human";
 
+  // A ticket can be shown again further down. The buttons are on the last copy only.
+  const newest = new Map(state.messages.flatMap((m) => (m.extra.proposal ? [[m.extra.proposal.id, m.id] as const] : [])));
+
   // Only the list scrolls. scrollIntoView would move the whole page, or the page around a frame.
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [state.messages.length, waiting, form]);
 
   const send = async (text: string) => {
     setDraft("");
     setWaiting(text);
-    const ok = await act(() => sendMessage(text));
+    const ok = await act(() => sendMessage(text, state.messages.at(-1)?.id ?? 0));
     setWaiting(null);
     if (!ok) setDraft(text);
     box.current?.focus({ preventScroll: true });
@@ -55,7 +58,7 @@ export function Chat({ state, error, act, waiting, setWaiting, form, setForm, op
       <div className="log" ref={log} role="log" aria-live="polite" aria-label="Conversation" tabIndex={0}>
         <div className="bubble bot"><p>Hello, I'm the AI assistant at {state.shop.name}. Ask me about work, prices or times. I can write you a booking ticket too.</p></div>
         {state.messages.length === 0 && waiting === null && <div className="try">{TRY.map((t) => <button key={t} className="plain" onClick={() => void send(t)}>{t}</button>)}</div>}
-        {state.messages.map((m) => <Bubble key={m.id} m={m} open={state.openCards} act={act} showForm={() => setForm({})} />)}
+        {state.messages.map((m) => <Bubble key={m.id} m={m} open={state.openCards} newest={newest} act={act} showForm={() => setForm({})} />)}
         {waiting !== null && (
           <>
             <div className="bubble visitor"><p>{waiting}</p></div>
@@ -81,7 +84,7 @@ function Thinking() {
   return <div className="thinking" role="status"><Wheel spokes={12} turning /> {long ? "Still on it. The AI model is slow at the moment, the booking form below works without it." : "Looking it up"}</div>;
 }
 
-function Bubble({ m, open, act, showForm }: { m: Message; open: string[]; act: ChatProps["act"]; showForm: () => void }) {
+function Bubble({ m, open, newest, act, showForm }: { m: Message; open: string[]; newest: Map<string, number>; act: ChatProps["act"]; showForm: () => void }) {
   const card = m.extra.proposal;
   // The ticket shows the same details, so the sentence about them is left out here. Staff still see it.
   const text = card ? m.body.replace(/(^|\n\n)Please check: [^\n]*$/, "") : m.body;
@@ -100,19 +103,19 @@ function Bubble({ m, open, act, showForm }: { m: Message; open: string[]; act: C
           {m.extra.form && <button className="plain" onClick={showForm}>Open the booking form</button>}
         </div>
       )}
-      {card && <Ticket id={card.id} offer={card.offer} open={open.includes(card.id)} act={act} />}
+      {card && <Ticket id={card.id} offer={card.offer} open={open.includes(card.id)} below={newest.get(card.id) !== m.id} act={act} />}
     </>
   );
 }
 
 const ASK = { book: ["Book this?", "Confirm booking"], move: ["Move it?", "Confirm move"], cancel: ["Cancel this booking?", "Yes, cancel it"] } as const;
 
-function Ticket({ id, offer: o, open, act }: { id: string; offer: Offer; open: boolean; act: ChatProps["act"] }) {
+function Ticket({ id, offer: o, open, below, act }: { id: string; offer: Offer; open: boolean; below: boolean; act: ChatProps["act"] }) {
   const [busy, setBusy] = useState(false);
   const go = (path: "confirm" | "drop") => async () => { setBusy(true); await act(() => api<State>(path, { card: id })); setBusy(false); };
   const [title, yes] = ASK[o.kind];
   return (
-    <section className={`ticket ${open ? "" : "closed"}`} aria-label={title}>
+    <section className={`ticket ${open && !below ? "" : "closed"}`} aria-label={title}>
       <h3>{title}</h3>
       <dl>
         <div><dt>Work</dt><dd>{o.serviceName}</dd></div>
@@ -121,9 +124,9 @@ function Ticket({ id, offer: o, open, act }: { id: string; offer: Offer; open: b
         <div><dt>Name</dt><dd>{o.name}</dd></div>
         {o.kind !== "cancel" && <div><dt>Price</dt><dd>{o.price}</dd></div>}
       </dl>
-      {open
+      {open && !below
         ? <div className="row"><button disabled={busy} onClick={go("confirm")}>{yes}</button><button disabled={busy} className="plain" onClick={go("drop")}>Leave it</button></div>
-        : <p className="done">This ticket is closed.</p>}
+        : <p className="done">{open ? "Shown again further down." : "This ticket is closed."}</p>}
     </section>
   );
 }

@@ -62,6 +62,8 @@ now knows Spanish, French and Polish too. The 40 chats were not sent again, so t
 - **A late answer is dropped.** Every message, takeover and reply of staff raises a counter; an answer is stored only if the counter
   hasn't moved. A price edited while the model is writing shows in the next answer, and a ticket with the old price is refused.
 - **A typed yes has to be nothing else.** Every word must be a yes or a courtesy. "Ok, let me think about it" goes to the model.
+  And it only counts right under a ticket that is on the screen: a yes that comes later may be about something else, so the same ticket is shown again and
+  the next yes, or the button, books it.
 - **A link never opens somebody else's shop by itself.** The page asks first, because whoever made the link can read that chat. The link from
   the frame to the staff page works once.
 - **Everything has a daily limit**, counted before the model is asked: messages per visitor and address, AI use per address and for the site,

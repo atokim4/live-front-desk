@@ -34,9 +34,12 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
   return data;
 }
 
-/** Sends a message and repeats it once if the connection broke. The key makes the repeat harmless. */
-export async function sendMessage(text: string): Promise<State> {
-  const body = { text, key: crypto.randomUUID() };
+/**
+ * Sends a message and repeats it once if the connection broke. The key makes the repeat harmless.
+ * `seen` is the last message on the screen: a yes counts for a ticket only if the visitor had it in front of them.
+ */
+export async function sendMessage(text: string, seen: number): Promise<State> {
+  const body = { text, seen, key: crypto.randomUUID() };
   try {
     return await api<State>("chat", body);
   } catch (err) {
