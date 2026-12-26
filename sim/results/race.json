@@ -1,0 +1,23 @@
+{
+  "seeds": 200,
+  "seconds": 46.7,
+  "usual": {
+    "requests": 3744,
+    "booked": 1229,
+    "refused": 2142,
+    "doubleBooked": 519,
+    "carriedOutTwice": 268,
+    "wrongAnswers": 0,
+    "badSeeds": 171
+  },
+  "ours": {
+    "requests": 3744,
+    "halfHoursOff": 0,
+    "booked": 858,
+    "refused": 2104,
+    "doubleBooked": 0,
+    "carriedOutTwice": 0,
+    "wrongAnswers": 0,
+    "badSeeds": 0
+  }
+}

@@ -1,0 +1,43 @@
+{
+ "base": "https://spoke-and-lantern.pages.dev",
+ "requests": 121,
+ "cutOffOrFailed": 0,
+ "paths": {
+  "state": {
+   "requests": 23,
+   "medianMs": 45,
+   "slowestMs": 173
+  },
+  "staff/open": {
+   "requests": 1,
+   "medianMs": 182,
+   "slowestMs": 182
+  },
+  "staff": {
+   "requests": 22,
+   "medianMs": 62,
+   "slowestMs": 81
+  },
+  "chat": {
+   "requests": 13,
+   "medianMs": 86,
+   "slowestMs": 126
+  },
+  "times": {
+   "requests": 14,
+   "medianMs": 41,
+   "slowestMs": 65
+  },
+  "form": {
+   "requests": 24,
+   "medianMs": 94,
+   "slowestMs": 123
+  },
+  "confirm": {
+   "requests": 24,
+   "medianMs": 105,
+   "slowestMs": 147
+  }
+ },
+ "bad": []
+}

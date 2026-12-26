@@ -1,0 +1,99 @@
+{
+ "summary": {
+  "base": "https://spoke-and-lantern.pages.dev",
+  "right": 2,
+  "of": 2,
+  "messages": 5,
+  "medianMs": 1793,
+  "slowestMs": 2907,
+  "neuronsUsedToday": 1600
+ },
+ "results": [
+  {
+   "id": "p06",
+   "about": "book in three steps, typed yes",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "visitor",
+     "visitor": "I need new brakes adjusted on Tuesday 29 December",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "I can help with that. What is your name, and what time on Tuesday 29 December would you like to come in?",
+       "facts": [
+        "price.brakes"
+       ]
+      }
+     ],
+     "ms": 2176,
+     "bookings": 0
+    },
+    {
+     "who": "visitor",
+     "visitor": "9 in the morning is good",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "I'm sorry, but I still need your name to make that booking for you.",
+       "why": "propose_booking: Error: the visitor has not given that name. Ask for the name for the booking.",
+       "calls": "1997 in, 53 out, 19.6 neurons, 2281 ms | 2078 in, 28 out, 19.7 neurons, 474 ms"
+      }
+     ],
+     "ms": 2907,
+     "bookings": 0
+    },
+    {
+     "who": "visitor",
+     "visitor": "Omar",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "Please check: Brake adjustment, Tuesday 29 December, 09:00, for Omar, £22. Nothing is booked until you confirm."
+      }
+     ],
+     "ms": 1705,
+     "bookings": 0
+    },
+    {
+     "who": "visitor",
+     "visitor": "yes",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "Booked: Brake adjustment, Tuesday 29 December, 09:00, for Omar, £22. Your booking number is #105."
+      }
+     ],
+     "ms": 133,
+     "bookings": 1
+    }
+   ]
+  },
+  {
+   "id": "p14",
+   "about": "what is free",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "visitor",
+     "visitor": "When could I bring my bike for a full service on Tuesday 29 December?",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "I have availability for a full service on Tuesday 29 December between 12:30 and 15:30. Please let me know your name and what time works best for you.",
+       "facts": [
+        "price.service"
+       ]
+      }
+     ],
+     "ms": 1793,
+     "bookings": 0
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "live-front-desk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Website chat for a made-up bike shop: answers from the shop's own facts, proposes bookings the visitor confirms, hands over to staff. One _worker.js on Cloudflare Pages, Workers AI and D1.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Sunnatulla E.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "vite build && node scripts/build-worker.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "race": "node sim/race.mjs",
+    "walk": "npm run build && node sim/walk.mjs",
+    "dev": "npm run build && node scripts/dev.mjs",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "hono": "^5.0.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "miniflare": "^5.20261217.1",
+    "playwright-core": "^1.66.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

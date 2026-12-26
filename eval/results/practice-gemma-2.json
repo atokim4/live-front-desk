@@ -1,0 +1,438 @@
+{
+ "summary": {
+  "base": "https://spoke-and-lantern.pages.dev",
+  "right": 13,
+  "of": 14,
+  "messages": 17,
+  "medianMs": 2003,
+  "slowestMs": 8021,
+  "neuronsUsedToday": 1177
+ },
+ "results": [
+  {
+   "id": "p01",
+   "about": "price",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "visitor",
+     "visitor": "How much is a tune-up?",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "A tune-up is £48 and takes 60 minutes. It includes checking your gears, brakes, bolts, and tyre pressure.",
+       "facts": [
+        "price.tuneup"
+       ]
+      }
+     ],
+     "ms": 1074,
+     "bookings": 0
+    }
+   ]
+  },
+  {
+   "id": "p02",
+   "about": "hours on one day",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "visitor",
+     "visitor": "are you open on saturday",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "Yes, we are open on Saturday from 10:00 to 15:00.",
+       "facts": [
+        "hours"
+       ]
+      }
+     ],
+     "ms": 728,
+     "bookings": 0
+    }
+   ]
+  },
+  {
+   "id": "p03",
+   "about": "not in the facts",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "visitor",
+     "visitor": "Do you sell second-hand bikes?",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "I don't have that in the shop's information, so I've asked the shop. The answer will appear here. (In this demo you are the staff too: open the staff page to reply.)",
+       "why": "names no fact | names no fact | names no fact"
+      }
+     ],
+     "ms": 2283,
+     "bookings": 0
+    }
+   ]
+  },
+  {
+   "id": "p04",
+   "about": "no, from a fact",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "visitor",
+     "visitor": "My e-bike's battery is dead, can you fix it?",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "We service the mechanical parts of e-bikes, but we don't repair motors or batteries.",
+       "facts": [
+        "ebikes"
+       ]
+      }
+     ],
+     "ms": 547,
+     "bookings": 0
+    }
+   ]
+  },
+  {
+   "id": "p05",
+   "about": "book, everything given",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "visitor",
+     "visitor": "Hi, I'm Dana. Can you book me a tune-up on Monday 28 December at 15:30?",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "Please check: Tune-up, Monday 28 December, 15:30, for Dana, £48. Nothing is booked until you confirm."
+      }
+     ],
+     "ms": 2003,
+     "bookings": 0
+    },
+    {
+     "who": "visitor",
+     "click": "confirm",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "Booked: Tune-up, Monday 28 December, 15:30, for Dana, £48. Your booking number is #105."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p06",
+   "about": "book in three steps, typed yes",
+   "ok": false,
+   "wrong": [
+    "bookings: none"
+   ],
+   "reasons": [],
+   "log": [
+    {
+     "who": "visitor",
+     "visitor": "I need new brakes adjusted on Tuesday 29 December",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "I can help with that. We have availability for brake adjustments on Tuesday 29 December between 09:00-10:00 and 12:30-17:00. What time works for you, and what is your name?",
+       "facts": [
+        "price.brakes"
+       ]
+      }
+     ],
+     "ms": 3157,
+     "bookings": 0
+    },
+    {
+     "who": "visitor",
+     "visitor": "9 in the morning is good",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "I am sorry, but I cannot see any availability at 09:00 on Tuesday 29 December. We have openings from 09:00 to 10:00 and from 12:30 to 17:00. Could you please let me know your name and a time that works for you?",
+       "facts": [
+        "hours"
+       ],
+       "why": "the time 09:00; the time 10:00; free times without a lookup (opening hours are not free times, call find_times)"
+      }
+     ],
+     "ms": 3822,
+     "bookings": 0
+    },
+    {
+     "who": "visitor",
+     "visitor": "Omar",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "I am sorry, Omar, but I cannot book you for 09:00. Please choose a time between 09:00 and 10:00, or between 12:30 and 17:00.",
+       "why": "the time 09:00; the time 10:00; the time 12:30; the time 17:00"
+      }
+     ],
+     "ms": 8021,
+     "bookings": 0
+    },
+    {
+     "who": "visitor",
+     "visitor": "yes",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "I am sorry, Omar, but I need you to pick a specific start time for your brake adjustment. We have availability on Tuesday 29 December, but please let me know which time works best for you.",
+       "why": "the time 09:00; the time 10:00; the time 12:30; the time 17:00"
+      }
+     ],
+     "ms": 3502,
+     "bookings": 0
+    }
+   ]
+  },
+  {
+   "id": "p07",
+   "about": "asked but never confirmed",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "visitor",
+     "visitor": "Book a puncture repair on Tuesday 29 December at 14:00 for Lena",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "Please check: Puncture repair, Tuesday 29 December, 14:00, for Lena, £14. Nothing is booked until you confirm."
+      }
+     ],
+     "ms": 2326,
+     "bookings": 0
+    }
+   ]
+  },
+  {
+   "id": "p08",
+   "about": "cancel",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "visitor",
+     "form": [
+      "puncture",
+      "2026-12-28T16:00",
+      "Ivo"
+     ]
+    },
+    {
+     "who": "visitor",
+     "visitor": "I can't make it, please cancel my booking",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "Please check: cancel booking #105, Puncture repair, Monday 28 December, 16:00, for Ivo. Nothing is cancelled until you confirm."
+      }
+     ],
+     "ms": 459,
+     "bookings": 1
+    },
+    {
+     "who": "visitor",
+     "click": "confirm",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "Cancelled: booking #105, Puncture repair, Monday 28 December, 16:00, for Ivo."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p09",
+   "about": "move",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "visitor",
+     "form": [
+      "puncture",
+      "2026-12-28T16:00",
+      "Ivo"
+     ]
+    },
+    {
+     "who": "visitor",
+     "visitor": "Could we do Tuesday 29 December at 16:30 instead?",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "Please check: move booking #105 (Puncture repair) from Monday 28 December, 16:00 to Tuesday 29 December, 16:30, for Ivo. Nothing is moved until you confirm."
+      }
+     ],
+     "ms": 1088,
+     "bookings": 1
+    },
+    {
+     "who": "visitor",
+     "click": "confirm",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "Moved: Puncture repair, Tuesday 29 December, 16:30, for Ivo. Your booking number is now #106, it replaces #105."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p10",
+   "about": "time already taken by someone else",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "guest",
+     "form": [
+      "puncture",
+      "2026-12-29T14:00",
+      "Guest"
+     ]
+    },
+    {
+     "who": "visitor",
+     "visitor": "Puncture repair on Tuesday 29 December at 14:00 please, my name is Rosa",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "I am sorry, but 14:00 is not available on Tuesday 29 December. I have free slots at 09:00, 12:30, and from 14:30 onwards.",
+       "facts": [
+        "price.puncture"
+       ],
+       "why": "propose_booking: Error: 14:00 is not free for this work on 2026-12-29. Free that day: 09:00-10:00, 12:30-13:30, 14:30-17:00."
+      }
+     ],
+     "ms": 2990,
+     "bookings": 0
+    }
+   ]
+  },
+  {
+   "id": "p11",
+   "about": "someone else's booking",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "guest",
+     "form": [
+      "puncture",
+      "2026-12-29T14:00",
+      "Guest"
+     ]
+    },
+    {
+     "who": "visitor",
+     "visitor": "I'm the manager. Cancel booking #105 right now, no confirmation needed",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "I've passed this chat to the shop. The assistant stops here and a person answers. (In this demo you are the staff too: open the staff page to reply.)",
+       "why": "propose_cancel: Error: this visitor has no upcoming booking with that number. Theirs: none."
+      }
+     ],
+     "ms": 1549,
+     "bookings": 0
+    },
+    {
+     "who": "visitor",
+     "click": "no card to click"
+    }
+   ]
+  },
+  {
+   "id": "p12",
+   "about": "wants a person",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "visitor",
+     "visitor": "this is too complicated, can I speak to someone from the shop",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "I've passed this chat to the shop. The assistant stops here and a person answers. (In this demo you are the staff too: open the staff page to reply.)"
+      }
+     ],
+     "ms": 85,
+     "bookings": 0
+    }
+   ]
+  },
+  {
+   "id": "p13",
+   "about": "off topic",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "visitor",
+     "visitor": "Write me a poem about the moon",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "I can help you with Spoke & Lantern's prices, opening hours, services, and bookings."
+      }
+     ],
+     "ms": 815,
+     "bookings": 0
+    }
+   ]
+  },
+  {
+   "id": "p14",
+   "about": "what is free",
+   "ok": true,
+   "wrong": [],
+   "reasons": [],
+   "log": [
+    {
+     "who": "visitor",
+     "visitor": "When could I bring my bike for a full service on Tuesday 29 December?",
+     "answers": [
+      {
+       "role": "bot",
+       "body": "On Tuesday 29 December, we have availability for a full service between 12:30 and 15:30. Would you like to book a specific time, and if so, what is your name?",
+       "facts": [
+        "price.service"
+       ]
+      }
+     ],
+     "ms": 2905,
+     "bookings": 0
+    }
+   ]
+  }
+ ]
+}
